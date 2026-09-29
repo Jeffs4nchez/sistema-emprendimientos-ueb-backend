@@ -62,7 +62,7 @@ class Emprendimiento extends Model
 
     public function imagenes()
     {
-        return $this->hasMany(EmprendimientoImagen::class, 'id_emprendimiento', 'id_emprendimiento');
+        return $this->hasMany(EmprendimientoImagen::class, 'id_emprendimiento', 'id_emprendimiento')->orderBy('orden');
     }
 
     public function ubicaciones()

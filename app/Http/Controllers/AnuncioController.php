@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Anuncio;
 use App\Models\Emprendimiento;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AnuncioController extends Controller
 {
@@ -39,7 +40,9 @@ class AnuncioController extends Controller
 
     public function destroy(Emprendimiento $emprendimiento, Anuncio $anuncio)
     {
+        $rutas = $anuncio->imagenes()->pluck('ruta')->all();
         $anuncio->delete();
+        Storage::disk('public')->delete($rutas);
 
         return response()->json(['message' => 'Anuncio eliminado.']);
     }

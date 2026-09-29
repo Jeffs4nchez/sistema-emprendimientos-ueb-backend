@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AnuncioImagen;
 use App\Models\Emprendimiento;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class EmprendimientoController extends Controller
 {
@@ -60,7 +62,7 @@ class EmprendimientoController extends Controller
             return $emprendimiento;
         });
 
-        return response()->json($emprendimiento->load(['propietario', ...self::PUBLICAS]), 201);
+        return response()->json($emprendimiento->load(['propietario', 'usuario:id,name', ...self::PUBLICAS]), 201);
     }
 
     public function update(Request $request, Emprendimiento $emprendimiento)
@@ -72,12 +74,17 @@ class EmprendimientoController extends Controller
             $this->sincronizarProductos($emprendimiento, $data);
         });
 
-        return response()->json($emprendimiento->load(['propietario', ...self::PUBLICAS]));
+        return response()->json($emprendimiento->load(['propietario', 'usuario:id,name', ...self::PUBLICAS]));
     }
 
     public function destroy(Emprendimiento $emprendimiento)
     {
+        // Las filas se borran en cascada; los archivos de imagen hay que quitarlos del disco.
+        $rutas = $emprendimiento->imagenes()->pluck('ruta')
+            ->merge(AnuncioImagen::whereIn('id_anuncio', $emprendimiento->anuncios()->select('id_anuncio'))->pluck('ruta'));
+
         $emprendimiento->delete();
+        Storage::disk('public')->delete($rutas->all());
 
         return response()->json(['message' => 'Emprendimiento eliminado.']);
     }
