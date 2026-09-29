@@ -13,7 +13,7 @@ class Emprendimiento extends Model
     protected $primaryKey = 'id_emprendimiento';
 
     protected $fillable = [
-        'id_propietario', 'id_parroquia', 'id_actividad', 'id_tipo_negocio',
+        'id_usuario', 'id_propietario', 'id_parroquia', 'id_actividad', 'id_tipo_negocio',
         'nombre_emprendimiento', 'descripcion', 'fecha_inicio', 'personeria_juridica',
         'es_formal', 'tiene_ruc', 'num_trabajadores', 'celular', 'direccion', 'estado',
     ];
@@ -26,6 +26,12 @@ class Emprendimiento extends Model
             'tiene_ruc'    => 'boolean',
             'estado'       => 'boolean',
         ];
+    }
+
+    /** Administrador que registró el emprendimiento. */
+    public function usuario()
+    {
+        return $this->belongsTo(User::class, 'id_usuario', 'id');
     }
 
     public function propietario()

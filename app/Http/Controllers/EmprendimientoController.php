@@ -46,15 +46,15 @@ class EmprendimientoController extends Controller
 
     public function adminShow(Emprendimiento $emprendimiento)
     {
-        return response()->json($emprendimiento->load(['propietario', ...self::PUBLICAS]));
+        return response()->json($emprendimiento->load(['propietario', 'usuario:id,name', ...self::PUBLICAS]));
     }
 
     public function store(Request $request)
     {
         $data = $this->validar($request);
 
-        $emprendimiento = DB::transaction(function () use ($data) {
-            $emprendimiento = Emprendimiento::create($data);
+        $emprendimiento = DB::transaction(function () use ($data, $request) {
+            $emprendimiento = Emprendimiento::create([...$data, 'id_usuario' => $request->user()->id]);
             $this->sincronizarProductos($emprendimiento, $data);
 
             return $emprendimiento;

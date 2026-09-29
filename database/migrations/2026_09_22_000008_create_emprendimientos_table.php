@@ -15,6 +15,7 @@ return new class extends Migration
     {
         Schema::create('emprendimientos', function (Blueprint $table) {
             $table->id('id_emprendimiento');
+            $table->unsignedBigInteger('id_usuario')->nullable();   // administrador que lo registró
             $table->unsignedBigInteger('id_propietario')->nullable();
             $table->unsignedBigInteger('id_parroquia');
             $table->unsignedBigInteger('id_actividad')->nullable();
@@ -30,6 +31,7 @@ return new class extends Migration
             $table->string('direccion', 255)->nullable();
             $table->boolean('estado')->default(true);
 
+            $table->foreign('id_usuario')->references('id')->on('users')->nullOnDelete();
             $table->foreign('id_propietario')->references('id_propietario')->on('propietarios')->restrictOnDelete();
             $table->foreign('id_parroquia')->references('id_parroquia')->on('parroquias')->restrictOnDelete();
             $table->foreign('id_actividad')->references('id_actividad')->on('actividades_economicas')->restrictOnDelete();

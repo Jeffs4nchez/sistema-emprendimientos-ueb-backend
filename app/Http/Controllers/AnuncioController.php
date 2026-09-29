@@ -21,7 +21,7 @@ class AnuncioController extends Controller
             'contenido' => 'required|string',
         ]);
 
-        $anuncio = $emprendimiento->anuncios()->create($data);
+        $anuncio = $emprendimiento->anuncios()->create([...$data, 'id_usuario' => $request->user()->id]);
 
         return response()->json($anuncio->load('imagenes'), 201);
     }

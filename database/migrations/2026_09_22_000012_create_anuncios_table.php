@@ -13,6 +13,9 @@ return new class extends Migration
             $table->text('contenido');
             $table->unsignedBigInteger('id_emprendimiento');
             $table->foreign('id_emprendimiento')->references('id_emprendimiento')->on('emprendimientos')->onDelete('cascade');
+            // Administrador que publicó el anuncio
+            $table->unsignedBigInteger('id_usuario')->nullable();
+            $table->foreign('id_usuario')->references('id')->on('users')->nullOnDelete();
             $table->timestamps();
         });
     }

@@ -9,7 +9,13 @@ class Anuncio extends Model
     protected $table      = 'anuncios';
     protected $primaryKey = 'id_anuncio';
 
-    protected $fillable = ['contenido', 'id_emprendimiento'];
+    protected $fillable = ['contenido', 'id_emprendimiento', 'id_usuario'];
+
+    /** Administrador que publicó el anuncio. */
+    public function usuario()
+    {
+        return $this->belongsTo(User::class, 'id_usuario', 'id');
+    }
 
     public function emprendimiento()
     {
