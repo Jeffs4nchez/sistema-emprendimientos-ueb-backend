@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Canton;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CantonController extends Controller
 {
@@ -14,7 +15,10 @@ class CantonController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate(['nombre' => 'required|string|max:100']);
+        $data = $request->validate([
+            'nombre' => 'required|string|max:100|unique:cantones,nombre',
+            'estado' => 'boolean',
+        ]);
 
         $canton = Canton::create($data);
 
@@ -28,7 +32,10 @@ class CantonController extends Controller
 
     public function update(Request $request, Canton $canton)
     {
-        $data = $request->validate(['nombre' => 'required|string|max:100']);
+        $data = $request->validate([
+            'nombre' => ['required', 'string', 'max:100', Rule::unique('cantones', 'nombre')->ignore($canton->id_canton, 'id_canton')],
+            'estado' => 'boolean',
+        ]);
 
         $canton->update($data);
 

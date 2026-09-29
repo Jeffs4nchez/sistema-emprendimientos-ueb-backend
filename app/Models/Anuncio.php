@@ -30,4 +30,17 @@ class Anuncio extends Model
     {
         return $this->hasMany(Comentario::class, 'id_anuncio', 'id_anuncio')->whereNull('id_comentario_padre');
     }
+
+    /** Todos los comentarios, incluidas las respuestas. */
+    public function todosComentarios()
+    {
+        return $this->hasMany(Comentario::class, 'id_anuncio', 'id_anuncio');
+    }
+
+    /** Relaciones usadas por las rutas anidadas con scopeBindings(). */
+    protected function childRouteBindingRelationshipName($childType)
+    {
+        return ['imagen' => 'imagenes', 'comentario' => 'todosComentarios'][$childType]
+            ?? parent::childRouteBindingRelationshipName($childType);
+    }
 }

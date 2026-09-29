@@ -10,7 +10,8 @@ return new class extends Migration
     {
         Schema::create('cantones', function (Blueprint $table) {
             $table->id('id_canton');
-            $table->string('nombre', 100);
+            $table->string('nombre', 100)->unique();
+            $table->boolean('estado')->default(true);
             $table->timestamps();
         });
     }

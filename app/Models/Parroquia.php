@@ -9,7 +9,7 @@ class Parroquia extends Model
     protected $table      = 'parroquias';
     protected $primaryKey = 'id_parroquia';
 
-    protected $fillable = ['nombre', 'id_canton'];
+    protected $fillable = ['nombre', 'tipo', 'id_canton'];
 
     public function canton()
     {

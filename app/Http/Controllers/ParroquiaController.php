@@ -15,6 +15,10 @@ class ParroquiaController extends Controller
             $query->where('id_canton', $request->id_canton);
         }
 
+        if ($request->has('tipo')) {
+            $query->where('tipo', $request->tipo);
+        }
+
         return response()->json($query->get());
     }
 
@@ -22,6 +26,7 @@ class ParroquiaController extends Controller
     {
         $data = $request->validate([
             'nombre'    => 'required|string|max:100',
+            'tipo'      => 'required|in:urbana,rural',
             'id_canton' => 'required|exists:cantones,id_canton',
         ]);
 
@@ -39,6 +44,7 @@ class ParroquiaController extends Controller
     {
         $data = $request->validate([
             'nombre'    => 'required|string|max:100',
+            'tipo'      => 'required|in:urbana,rural',
             'id_canton' => 'required|exists:cantones,id_canton',
         ]);
 

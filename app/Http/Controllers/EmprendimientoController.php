@@ -3,65 +3,76 @@
 namespace App\Http\Controllers;
 
 use App\Models\Emprendimiento;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class EmprendimientoController extends Controller
 {
+    /** Relaciones visibles al público: sin datos personales del propietario. */
+    private const PUBLICAS = ['parroquia.canton', 'actividad', 'tipoNegocio', 'productos', 'imagenes', 'ubicaciones'];
+
+    // ── Público ─────────────────────────────────────────────────────────────
+
     public function index(Request $request)
     {
-        $query = Emprendimiento::with(['parroquia.canton', 'subseccion.seccion', 'imagenes', 'sucursales'])
-            ->where('activo', true);
+        $query = $this->filtrar(Emprendimiento::with(self::PUBLICAS), $request)
+            ->where('estado', true);
 
-        if ($request->has('id_parroquia')) {
-            $query->where('id_parroquia', $request->id_parroquia);
-        }
-
-        if ($request->has('id_subseccion')) {
-            $query->where('id_subseccion', $request->id_subseccion);
-        }
-
-        if ($request->has('buscar')) {
-            $query->where('nombre', 'ilike', '%' . $request->buscar . '%');
-        }
-
-        return response()->json($query->orderBy('nombre')->get());
-    }
-
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'nombre'        => 'required|string|max:150',
-            'biografia'     => 'nullable|string',
-            'activo'        => 'boolean',
-            'id_parroquia'  => 'required|exists:parroquias,id_parroquia',
-            'id_subseccion' => 'required|exists:subsecciones,id_subseccion',
-        ]);
-
-        $emprendimiento = Emprendimiento::create($data);
-
-        return response()->json($emprendimiento->load(['parroquia.canton', 'subseccion.seccion']), 201);
+        return response()->json($query->orderBy('nombre_emprendimiento')->get());
     }
 
     public function show(Emprendimiento $emprendimiento)
     {
+        abort_unless($emprendimiento->estado, 404);
+
         return response()->json(
-            $emprendimiento->load(['parroquia.canton', 'subseccion.seccion', 'imagenes', 'sucursales', 'anuncios.imagenes', 'anuncios.likes'])
+            $emprendimiento->load([...self::PUBLICAS, 'anuncios.imagenes', 'anuncios.likes'])
         );
+    }
+
+    // ── Administración ──────────────────────────────────────────────────────
+
+    public function adminIndex(Request $request)
+    {
+        $query = $this->filtrar(Emprendimiento::with(['propietario', ...self::PUBLICAS]), $request);
+
+        if ($request->has('estado')) {
+            $query->where('estado', $request->boolean('estado'));
+        }
+
+        return response()->json($query->orderBy('nombre_emprendimiento')->get());
+    }
+
+    public function adminShow(Emprendimiento $emprendimiento)
+    {
+        return response()->json($emprendimiento->load(['propietario', ...self::PUBLICAS]));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validar($request);
+
+        $emprendimiento = DB::transaction(function () use ($data) {
+            $emprendimiento = Emprendimiento::create($data);
+            $this->sincronizarProductos($emprendimiento, $data);
+
+            return $emprendimiento;
+        });
+
+        return response()->json($emprendimiento->load(['propietario', ...self::PUBLICAS]), 201);
     }
 
     public function update(Request $request, Emprendimiento $emprendimiento)
     {
-        $data = $request->validate([
-            'nombre'        => 'required|string|max:150',
-            'biografia'     => 'nullable|string',
-            'activo'        => 'boolean',
-            'id_parroquia'  => 'required|exists:parroquias,id_parroquia',
-            'id_subseccion' => 'required|exists:subsecciones,id_subseccion',
-        ]);
+        $data = $this->validar($request);
 
-        $emprendimiento->update($data);
+        DB::transaction(function () use ($emprendimiento, $data) {
+            $emprendimiento->update($data);
+            $this->sincronizarProductos($emprendimiento, $data);
+        });
 
-        return response()->json($emprendimiento->load(['parroquia.canton', 'subseccion.seccion']));
+        return response()->json($emprendimiento->load(['propietario', ...self::PUBLICAS]));
     }
 
     public function destroy(Emprendimiento $emprendimiento)
@@ -69,5 +80,63 @@ class EmprendimientoController extends Controller
         $emprendimiento->delete();
 
         return response()->json(['message' => 'Emprendimiento eliminado.']);
+    }
+
+    // ── Auxiliares ──────────────────────────────────────────────────────────
+
+    private function filtrar(Builder $query, Request $request): Builder
+    {
+        foreach (['id_parroquia', 'id_actividad', 'id_tipo_negocio'] as $campo) {
+            if ($request->filled($campo)) {
+                $query->where($campo, $request->input($campo));
+            }
+        }
+
+        if ($request->filled('id_canton')) {
+            $query->whereHas('parroquia', fn ($q) => $q->where('id_canton', $request->id_canton));
+        }
+
+        if ($request->filled('buscar')) {
+            $query->where('nombre_emprendimiento', 'ilike', '%' . $request->buscar . '%');
+        }
+
+        return $query;
+    }
+
+    private function validar(Request $request): array
+    {
+        return $request->validate([
+            'nombre_emprendimiento' => 'required|string|max:150',
+            'descripcion'           => 'nullable|string',
+            'id_parroquia'          => 'required|exists:parroquias,id_parroquia',
+            'id_propietario'        => 'nullable|exists:propietarios,id_propietario',
+            'id_actividad'          => 'nullable|exists:actividades_economicas,id_actividad',
+            'id_tipo_negocio'       => 'nullable|exists:tipos_negocio,id_tipo_negocio',
+            'fecha_inicio'          => 'nullable|date|before_or_equal:today',
+            'personeria_juridica'   => 'nullable|in:natural,juridica',
+            'es_formal'             => 'boolean',
+            'tiene_ruc'             => 'boolean',
+            'num_trabajadores'      => 'nullable|integer|min:0|max:65000',
+            'celular'               => 'nullable|string|max:15',
+            'direccion'             => 'nullable|string|max:255',
+            'estado'                => 'boolean',
+            'productos'             => 'sometimes|array',
+            'productos.*.id_producto'  => 'required|distinct|exists:productos,id_producto',
+            'productos.*.es_principal' => 'boolean',
+        ]);
+    }
+
+    /** productos: [{id_producto, es_principal}] — si no se envía, no se modifica. */
+    private function sincronizarProductos(Emprendimiento $emprendimiento, array $data): void
+    {
+        if (! array_key_exists('productos', $data)) {
+            return;
+        }
+
+        $emprendimiento->productos()->sync(
+            collect($data['productos'])->mapWithKeys(fn ($p) => [
+                $p['id_producto'] => ['es_principal' => (bool) ($p['es_principal'] ?? false)],
+            ])->all()
+        );
     }
 }

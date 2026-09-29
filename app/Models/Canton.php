@@ -9,7 +9,12 @@ class Canton extends Model
     protected $table      = 'cantones';
     protected $primaryKey = 'id_canton';
 
-    protected $fillable = ['nombre'];
+    protected $fillable = ['nombre', 'estado'];
+
+    protected function casts(): array
+    {
+        return ['estado' => 'boolean'];
+    }
 
     public function parroquias()
     {

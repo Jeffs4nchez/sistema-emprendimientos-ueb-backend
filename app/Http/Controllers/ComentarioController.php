@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Anuncio;
 use App\Models\Comentario;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ComentarioController extends Controller
 {
@@ -20,7 +21,8 @@ class ComentarioController extends Controller
         $data = $request->validate([
             'autor_nombre'       => 'required|string|max:100',
             'contenido'          => 'required|string',
-            'id_comentario_padre' => 'nullable|exists:comentarios,id_comentario',
+            'id_comentario_padre' => ['nullable', Rule::exists('comentarios', 'id_comentario')
+                ->where('id_anuncio', $anuncio->id_anuncio)],
         ]);
 
         $data['id_anuncio'] = $anuncio->id_anuncio;

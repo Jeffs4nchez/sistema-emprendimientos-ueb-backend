@@ -4,12 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Sucursal extends Model
+class Ubicacion extends Model
 {
-    protected $table      = 'sucursales';
-    protected $primaryKey = 'id_sucursal';
+    protected $table      = 'ubicaciones';
+    protected $primaryKey = 'id_ubicacion';
 
-    protected $fillable = ['nombre', 'direccion', 'latitud', 'longitud', 'id_emprendimiento'];
+    protected $fillable = ['direccion', 'referencia', 'latitud', 'longitud', 'id_emprendimiento'];
 
     public function emprendimiento()
     {
