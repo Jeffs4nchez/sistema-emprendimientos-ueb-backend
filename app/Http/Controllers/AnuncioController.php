@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Anuncio;
+use App\Models\Emprendimiento;
+use Illuminate\Http\Request;
+
+class AnuncioController extends Controller
+{
+    public function index(Emprendimiento $emprendimiento)
+    {
+        return response()->json(
+            $emprendimiento->anuncios()->with(['imagenes', 'likes'])->latest()->get()
+        );
+    }
+
+    public function store(Request $request, Emprendimiento $emprendimiento)
+    {
+        $data = $request->validate([
+            'contenido' => 'required|string',
+        ]);
+
+        $anuncio = $emprendimiento->anuncios()->create($data);
+
+        return response()->json($anuncio->load('imagenes'), 201);
+    }
+
+    public function update(Request $request, Emprendimiento $emprendimiento, Anuncio $anuncio)
+    {
+        $data = $request->validate([
+            'contenido' => 'required|string',
+        ]);
+
+        $anuncio->update($data);
+
+        return response()->json($anuncio);
+    }
+
+    public function destroy(Emprendimiento $emprendimiento, Anuncio $anuncio)
+    {
+        $anuncio->delete();
+
+        return response()->json(['message' => 'Anuncio eliminado.']);
+    }
+}
