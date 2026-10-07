@@ -19,7 +19,6 @@ class DatabaseSeeder extends Seeder
             AdminSeeder::class,
             TerritorioSeeder::class,
             ActividadesEconomicasSeeder::class,
-            TiposNegocioSeeder::class,
             CategoriasProductoSeeder::class,
         ]);
     }

@@ -8,29 +8,34 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class EmprendimientoController extends Controller
 {
     /** Relaciones visibles al público: sin datos personales del propietario. */
-    private const PUBLICAS = ['parroquia.canton', 'actividad', 'tipoNegocio', 'productos', 'imagenes', 'ubicaciones'];
+    private const PUBLICAS = ['parroquia.canton', 'actividad', 'productos', 'imagenes', 'ubicaciones'];
+
+    /** Del propietario, el público solo ve el nombre (representante legal en el geoportal). */
+    private const REPRESENTANTE = 'propietario:id_propietario,nombres,apellidos';
 
     // ── Público ─────────────────────────────────────────────────────────────
 
     public function index(Request $request)
     {
-        $query = $this->filtrar(Emprendimiento::with(self::PUBLICAS), $request)
+        $query = $this->filtrar(Emprendimiento::with([...self::PUBLICAS, self::REPRESENTANTE]), $request)
             ->where('estado', true);
 
         return response()->json($query->orderBy('nombre_emprendimiento')->get());
     }
 
-    public function show(Emprendimiento $emprendimiento)
+    public function show(Request $request, Emprendimiento $emprendimiento)
     {
         abort_unless($emprendimiento->estado, 404);
 
-        return response()->json(
-            $emprendimiento->load([...self::PUBLICAS, 'anuncios.imagenes', 'anuncios.likes'])
-        );
+        return response()->json($emprendimiento->load([
+            ...self::PUBLICAS, self::REPRESENTANTE,
+            'anuncios' => fn ($q) => AnuncioController::conConteos($q, $request->ip())->latest(),
+        ]));
     }
 
     // ── Administración ──────────────────────────────────────────────────────
@@ -93,7 +98,7 @@ class EmprendimientoController extends Controller
 
     private function filtrar(Builder $query, Request $request): Builder
     {
-        foreach (['id_parroquia', 'id_actividad', 'id_tipo_negocio'] as $campo) {
+        foreach (['id_parroquia', 'id_actividad', 'forma_organizacion', 'tipo_produccion', 'canal_comercializacion'] as $campo) {
             if ($request->filled($campo)) {
                 $query->where($campo, $request->input($campo));
             }
@@ -118,7 +123,9 @@ class EmprendimientoController extends Controller
             'id_parroquia'          => 'required|exists:parroquias,id_parroquia',
             'id_propietario'        => 'nullable|exists:propietarios,id_propietario',
             'id_actividad'          => 'nullable|exists:actividades_economicas,id_actividad',
-            'id_tipo_negocio'       => 'nullable|exists:tipos_negocio,id_tipo_negocio',
+            'forma_organizacion'    => ['nullable', Rule::in(Emprendimiento::FORMAS_ORGANIZACION)],
+            'tipo_produccion'       => ['nullable', Rule::in(Emprendimiento::TIPOS_PRODUCCION)],
+            'canal_comercializacion' => ['nullable', Rule::in(Emprendimiento::CANALES_COMERCIALIZACION)],
             'fecha_inicio'          => 'nullable|date|before_or_equal:today',
             'personeria_juridica'   => 'nullable|in:natural,juridica',
             'es_formal'             => 'boolean',

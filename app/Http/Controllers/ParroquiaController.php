@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Parroquia;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ParroquiaController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Parroquia::with('canton')->orderBy('nombre');
+        $query = Parroquia::with(['canton', 'imagenes'])->orderBy('nombre');
 
         if ($request->has('id_canton')) {
             $query->where('id_canton', $request->id_canton);
@@ -55,7 +56,9 @@ class ParroquiaController extends Controller
 
     public function destroy(Parroquia $parroquia)
     {
+        $rutas = $parroquia->imagenes()->pluck('ruta');
         $parroquia->delete();
+        Storage::disk('public')->delete($rutas->all());
 
         return response()->json(['message' => 'Parroquia eliminada.']);
     }

@@ -10,10 +10,12 @@ use App\Http\Controllers\CategoriaProductoController;
 use App\Http\Controllers\ComentarioController;
 use App\Http\Controllers\EmprendimientoController;
 use App\Http\Controllers\EmprendimientoImagenController;
+use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\ParroquiaController;
+use App\Http\Controllers\ParroquiaImagenController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\PropietarioController;
-use App\Http\Controllers\TipoNegocioController;
+use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\UbicacionController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,8 +25,8 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10
 
 Route::get('/cantones',              [CantonController::class, 'index']);
 Route::get('/parroquias',            [ParroquiaController::class, 'index']);
-Route::get('/actividades',           [ActividadEconomicaController::class, 'index']);
-Route::get('/tipos-negocio',         [TipoNegocioController::class, 'index']);
+Route::get('/parroquias/imagenes',   [ParroquiaImagenController::class, 'index']);   // collage
+Route::get('/actividades',           [ActividadEconomicaController::class, 'index']);   // tipos de negocio (CIIU)
 Route::get('/categorias-producto',   [CategoriaProductoController::class, 'index']);
 Route::get('/productos',             [ProductoController::class, 'index']);
 
@@ -32,6 +34,7 @@ Route::get('/emprendimientos',                  [EmprendimientoController::class
 Route::get('/emprendimientos/{emprendimiento}', [EmprendimientoController::class, 'show']);
 
 Route::get('/emprendimientos/{emprendimiento}/anuncios', [AnuncioController::class, 'index']);
+Route::get('/anuncios',                                  [AnuncioController::class, 'recientes']);
 Route::get('/anuncios/{anuncio}/comentarios',            [ComentarioController::class, 'index']);
 
 Route::middleware('throttle:20,1')->group(function () {
@@ -54,11 +57,20 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('parroquias', ParroquiaController::class);
         Route::apiResource('actividades', ActividadEconomicaController::class)
             ->parameters(['actividades' => 'actividad']);
-        Route::apiResource('tipos-negocio', TipoNegocioController::class)
-            ->parameters(['tipos-negocio' => 'tipoNegocio']);
         Route::apiResource('categorias-producto', CategoriaProductoController::class)
             ->parameters(['categorias-producto' => 'categoria']);
         Route::apiResource('productos', ProductoController::class);
+
+        // Reportes e indicadores (?id_canton=&incluir_inactivos=1)
+        Route::get('reportes/indicadores',       [ReporteController::class, 'indicadores']);
+        Route::get('reportes/indicadores/pdf',   [ReporteController::class, 'pdf']);
+        Route::get('reportes/indicadores/excel', [ReporteController::class, 'excel']);
+
+        // Carga masiva desde Excel: plantilla → vista previa → importar
+        Route::get('importacion/plantilla',      [ImportacionController::class, 'plantilla']);
+        Route::post('importacion/previsualizar', [ImportacionController::class, 'previsualizar']);
+        Route::post('importacion/validar',       [ImportacionController::class, 'validar']);
+        Route::post('importacion/importar',      [ImportacionController::class, 'importar']);
 
         // Propietarios (datos personales: solo admin)
         Route::apiResource('propietarios', PropietarioController::class);
@@ -70,6 +82,12 @@ Route::middleware('auth:sanctum')->group(function () {
             ->only(['store', 'update', 'destroy']);
 
         Route::scopeBindings()->group(function () {
+
+            // Fotos de la parroquia (collage del sitio público)
+            Route::post('parroquias/{parroquia}/imagenes',
+                [ParroquiaImagenController::class, 'store']);
+            Route::delete('parroquias/{parroquia}/imagenes/{imagen}',
+                [ParroquiaImagenController::class, 'destroy']);
 
             // Imágenes del emprendimiento
             Route::post('emprendimientos/{emprendimiento}/imagenes',

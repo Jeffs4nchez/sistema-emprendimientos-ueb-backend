@@ -12,8 +12,17 @@ class Emprendimiento extends Model
     protected $table      = 'emprendimientos';
     protected $primaryKey = 'id_emprendimiento';
 
+    /** Opciones válidas; el frontend usa la misma lista (FormDatos.jsx). */
+    const TIPOS_PRODUCCION = ['Artesanal', 'Semi-industrial', 'Industrial'];
+
+    const CANALES_COMERCIALIZACION = ['Venta directa', 'Tienda propia', 'Ferias', 'Intermediarios', 'Redes sociales / internet'];
+
+    /** Antes era el catálogo «tipos de negocio»; el tipo de negocio ahora es la actividad CIIU. */
+    const FORMAS_ORGANIZACION = ['Familiar', 'Individual', 'Asociativo', 'Cooperativo', 'Microempresa', 'Pequeña empresa', 'Comunitario'];
+
     protected $fillable = [
-        'id_usuario', 'id_propietario', 'id_parroquia', 'id_actividad', 'id_tipo_negocio',
+        'id_usuario', 'id_propietario', 'id_parroquia', 'id_actividad',
+        'forma_organizacion', 'tipo_produccion', 'canal_comercializacion',
         'nombre_emprendimiento', 'descripcion', 'fecha_inicio', 'personeria_juridica',
         'es_formal', 'tiene_ruc', 'num_trabajadores', 'celular', 'direccion', 'estado',
     ];
@@ -44,14 +53,10 @@ class Emprendimiento extends Model
         return $this->belongsTo(Parroquia::class, 'id_parroquia', 'id_parroquia');
     }
 
+    /** Tipo de negocio = actividad económica CIIU. */
     public function actividad()
     {
         return $this->belongsTo(ActividadEconomica::class, 'id_actividad', 'id_actividad');
-    }
-
-    public function tipoNegocio()
-    {
-        return $this->belongsTo(TipoNegocio::class, 'id_tipo_negocio', 'id_tipo_negocio');
     }
 
     public function productos()
