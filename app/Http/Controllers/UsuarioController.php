@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Panel → Usuarios: personas que pueden entrar al panel de administración.
  * Todos son administradores (pueden hacer todo). Reglas de seguridad:
+ *  - el usuario principal (el primero que se creó) no se puede borrar ni desactivar;
  *  - nadie puede desactivarse ni borrarse a sí mismo;
  *  - siempre queda al menos un usuario activo;
  *  - al desactivar o cambiar la contraseña se cierran sus sesiones abiertas.
@@ -18,7 +19,7 @@ class UsuarioController extends Controller
 {
     public function index()
     {
-        return User::orderByDesc('activo')->orderBy('name')
+        return User::orderByRaw('id = ? desc', [User::idPrincipal()])->orderByDesc('activo')->orderBy('name')
             ->get(['id', 'name', 'email', 'role', 'activo', 'created_at', 'updated_at']);
     }
 
@@ -42,6 +43,9 @@ class UsuarioController extends Controller
         $datos = $request->validate($this->reglas($usuario), $this->mensajes());
         $activo = $datos['activo'] ?? $usuario->activo;
 
+        if (! $activo && $usuario->principal) {
+            throw ValidationException::withMessages(['activo' => ['El usuario principal no se puede desactivar.']]);
+        }
         if (! $activo && $usuario->is($request->user())) {
             throw ValidationException::withMessages(['activo' => ['No puede desactivar su propio usuario.']]);
         }
@@ -70,6 +74,9 @@ class UsuarioController extends Controller
 
     public function destroy(Request $request, User $usuario)
     {
+        if ($usuario->principal) {
+            throw ValidationException::withMessages(['usuario' => ['El usuario principal no se puede borrar.']]);
+        }
         if ($usuario->is($request->user())) {
             throw ValidationException::withMessages(['usuario' => ['No puede borrar su propio usuario.']]);
         }
