@@ -71,10 +71,12 @@ class ImportacionController extends Controller
             'filas'         => 'required|array|min:1|max:' . ImportadorEmprendimientos::MAX_FILAS,
             'filas.*.fila'  => 'required|integer|min:1',
             'filas.*.crudo' => 'required|array',
+            'filas.*.activo' => 'sometimes|boolean',
         ]);
 
         return array_map(fn ($f) => [
-            'fila'  => (int) $f['fila'],
+            'fila'   => (int) $f['fila'],
+            'activo' => (bool) ($f['activo'] ?? false),
             // solo valores simples: el importador trata todo como texto
             'crudo' => array_map(fn ($v) => is_scalar($v) ? $v : null, $f['crudo']),
         ], $request->input('filas'));

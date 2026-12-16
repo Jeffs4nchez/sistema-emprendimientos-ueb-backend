@@ -43,17 +43,10 @@ class PlantillaImportacion
         ['Tipo de producción', false, 16, 'emprendimientos.tipo_produccion', 'Elegir de la lista.'],
         ['Canal de comercialización', false, 22, 'emprendimientos.canal_comercializacion', 'Elegir de la lista.'],
         ['Año de creación', false, 10, 'emprendimientos.fecha_inicio', 'Año con 4 dígitos. Ej: 2015'],
-        ['Personería jurídica', false, 12, 'emprendimientos.personeria_juridica', 'Natural o Jurídica.'],
-        ['Es formal', false, 8, 'emprendimientos.es_formal', 'Sí / No.'],
-        ['Tiene RUC', false, 8, 'emprendimientos.tiene_ruc', 'Sí / No.'],
-        ['Nº trabajadores', false, 10, 'emprendimientos.num_trabajadores', 'Número entero.'],
         ['Celular del emprendimiento', false, 14, 'emprendimientos.celular', 'Máx. 15 dígitos. Es el "Contacto" del geoportal.'],
         ['Propietario: nombres', false, 18, 'propietarios.nombres', 'Representante legal en el geoportal.'],
         ['Propietario: apellidos', false, 18, 'propietarios.apellidos', ''],
         ['Propietario: género', false, 12, 'propietarios.genero', 'Masculino / Femenino / Otro. Se usa en los reportes.'],
-        ['Propietario: cédula o RUC', false, 14, 'propietarios.identificacion', 'No se publica.'],
-        ['Propietario: celular', false, 13, 'propietarios.celular', 'No se publica.'],
-        ['Propietario: correo', false, 22, 'propietarios.correo', 'No se publica.'],
         ['Observaciones', false, 45, '(no se carga)', 'Notas para el equipo. El sistema ignora esta columna.'],
     ];
 
@@ -120,8 +113,8 @@ class PlantillaImportacion
         $h->freezePane('E2');
         $h->setAutoFilter("A1:{$ultima}1");
         $h->getStyle('E2:F' . self::FILAS)->getNumberFormat()->setFormatCode('0.000000');
-        // Celulares y cédulas como texto: Excel no debe quitar el 0 inicial.
-        foreach (['Celular del emprendimiento', 'Propietario: cédula o RUC', 'Propietario: celular'] as $campo) {
+        // Celular como texto: Excel no debe quitar el 0 inicial.
+        foreach (['Celular del emprendimiento'] as $campo) {
             $col = $this->columna($campo);
             $h->getStyle("{$col}2:{$col}" . self::FILAS)->getNumberFormat()->setFormatCode('@');
         }
@@ -157,8 +150,6 @@ class PlantillaImportacion
             'Produccion' => Emprendimiento::TIPOS_PRODUCCION,
             'Canales'    => Emprendimiento::CANALES_COMERCIALIZACION,
             'Generos'    => ['Masculino', 'Femenino', 'Otro'],
-            'SiNo'       => ['Sí', 'No'],
-            'Personeria' => ['Natural', 'Jurídica'],
         ];
         $c = 3 + $cantones->count() + 1;
         foreach ($fijas as $nombre => $valores) {
@@ -179,14 +170,10 @@ class PlantillaImportacion
         $this->lista($datos, 'Tipo de producción', '=L_Produccion', 'Elija un tipo de producción de la lista.');
         $this->lista($datos, 'Canal de comercialización', '=L_Canales', 'Elija un canal de la lista.');
         $this->lista($datos, 'Propietario: género', '=L_Generos', 'Masculino, Femenino u Otro.');
-        $this->lista($datos, 'Es formal', '=L_SiNo', 'Sí o No.');
-        $this->lista($datos, 'Tiene RUC', '=L_SiNo', 'Sí o No.');
-        $this->lista($datos, 'Personería jurídica', '=L_Personeria', 'Natural o Jurídica.');
 
         $this->rango($datos, 'Latitud', DataValidation::TYPE_DECIMAL, -2.3, -1.0, 'La latitud debe estar entre -2.3 y -1.0 (provincia Bolívar).');
         $this->rango($datos, 'Longitud', DataValidation::TYPE_DECIMAL, -79.5, -78.7, 'La longitud debe estar entre -79.5 y -78.7 (provincia Bolívar).');
         $this->rango($datos, 'Año de creación', DataValidation::TYPE_WHOLE, 1900, (int) date('Y'), 'Año de 4 dígitos, hasta el año actual.');
-        $this->rango($datos, 'Nº trabajadores', DataValidation::TYPE_WHOLE, 0, 65000, 'Número entero.');
     }
 
     private function lista(Worksheet $h, string $columna, string $formula, string $error): void

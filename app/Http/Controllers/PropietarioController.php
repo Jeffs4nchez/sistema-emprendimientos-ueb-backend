@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Propietario;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class PropietarioController extends Controller
 {
@@ -16,8 +15,7 @@ class PropietarioController extends Controller
             $buscar = '%' . $request->buscar . '%';
             $query->where(fn ($q) => $q
                 ->where('nombres', 'ilike', $buscar)
-                ->orWhere('apellidos', 'ilike', $buscar)
-                ->orWhere('identificacion', 'ilike', $buscar));
+                ->orWhere('apellidos', 'ilike', $buscar));
         }
 
         return response()->json($query->get());
@@ -55,10 +53,6 @@ class PropietarioController extends Controller
             'nombres'        => 'required|string|max:100',
             'apellidos'      => 'required|string|max:100',
             'genero'         => 'nullable|in:masculino,femenino,otro',
-            'identificacion' => ['nullable', 'string', 'max:13',
-                Rule::unique('propietarios', 'identificacion')->ignore($propietario?->id_propietario, 'id_propietario')],
-            'celular'        => 'nullable|string|max:15',
-            'correo'         => 'nullable|email|max:150',
         ]);
     }
 }

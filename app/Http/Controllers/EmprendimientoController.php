@@ -32,10 +32,15 @@ class EmprendimientoController extends Controller
     {
         abort_unless($emprendimiento->estado, 404);
 
-        return response()->json($emprendimiento->load([
+        $emprendimiento->load([
             ...self::PUBLICAS, self::REPRESENTANTE,
             'anuncios' => fn ($q) => AnuncioController::conConteos($q, $request->ip())->latest(),
-        ]));
+        ]);
+
+        return response()->json([
+            ...$emprendimiento->toArray(),
+            'calificacion' => CalificacionController::resumen($emprendimiento->id_emprendimiento, $request),
+        ]);
     }
 
     // ── Administración ──────────────────────────────────────────────────────
@@ -127,10 +132,6 @@ class EmprendimientoController extends Controller
             'tipo_produccion'       => ['nullable', Rule::in(Emprendimiento::TIPOS_PRODUCCION)],
             'canal_comercializacion' => ['nullable', Rule::in(Emprendimiento::CANALES_COMERCIALIZACION)],
             'fecha_inicio'          => 'nullable|date|before_or_equal:today',
-            'personeria_juridica'   => 'nullable|in:natural,juridica',
-            'es_formal'             => 'boolean',
-            'tiene_ruc'             => 'boolean',
-            'num_trabajadores'      => 'nullable|integer|min:0|max:65000',
             'celular'               => 'nullable|string|max:15',
             'direccion'             => 'nullable|string|max:255',
             'estado'                => 'boolean',

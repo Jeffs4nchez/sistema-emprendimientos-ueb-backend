@@ -36,10 +36,9 @@ class ReporteController extends Controller
         $this->hoja($libro, 'Resumen', ['Indicador', 'Valor'], [
             ['Fecha de generación', $d['generado']],
             ['Cantón', $d['filtros']['canton'] ?? 'Todos (provincia Bolívar)'],
+            ['Parroquia', $d['filtros']['parroquia'] ?? 'Todas'],
             ['Incluye inactivos', $d['filtros']['incluir_inactivos'] ? 'Sí' : 'No'],
             ['Total de emprendimientos', $d['total']],
-            ['Total de trabajadores', $d['economicos']['trabajadores']['total_trabajadores']],
-            ['Promedio de trabajadores', $d['economicos']['trabajadores']['promedio']],
             ['Emprendimientos familiares', $d['sociales']['familiares']['total']],
             ['Emprendimientos comunitarios', $d['sociales']['comunitarios']['total']],
         ]);
@@ -57,10 +56,6 @@ class ReporteController extends Controller
 
         $this->hoja($libro, 'Forma de organización', ['Forma de organización', 'Emprendimientos', '%'],
             $this->filas($d['economicos']['por_forma_organizacion']));
-
-        $this->hoja($libro, 'Trabajadores', ['Rango de trabajadores', 'Emprendimientos', '%', 'Trabajadores'],
-            array_map(fn ($f) => [$f['etiqueta'], $f['total'], $f['porcentaje'], $f['trabajadores']],
-                $d['economicos']['trabajadores']['rangos']));
 
         $this->hoja($libro, 'Producción y canal', ['Tipo de producción', 'Emprendimientos', '%'],
             [...$this->filas($d['economicos']['por_tipo_produccion']), [], ['Canal de comercialización', 'Emprendimientos', '%'],
@@ -89,12 +84,14 @@ class ReporteController extends Controller
     {
         $request->validate([
             'id_canton'         => 'nullable|exists:cantones,id_canton',
+            'id_parroquia'      => 'nullable|exists:parroquias,id_parroquia',
             'incluir_inactivos' => 'nullable|boolean',
         ]);
 
         return $this->indicadores->calcular(
             $request->filled('id_canton') ? (int) $request->id_canton : null,
             $request->boolean('incluir_inactivos'),
+            $request->filled('id_parroquia') ? (int) $request->id_parroquia : null,
         );
     }
 

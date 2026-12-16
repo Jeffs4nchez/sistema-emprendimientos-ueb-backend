@@ -50,17 +50,16 @@ class ImportadorEmprendimientos
         'tipo de produccion'         => 'tipo_produccion',
         'canal de comercializacion'  => 'canal',
         'ano de creacion'            => 'anio',
-        'personeria juridica'        => 'personeria',
-        'es formal'                  => 'es_formal',
-        'tiene ruc'                  => 'tiene_ruc',
-        'no trabajadores'            => 'trabajadores',
         'celular del emprendimiento' => 'celular',
         'propietario: nombres'       => 'prop_nombres',
         'propietario: apellidos'     => 'prop_apellidos',
         'propietario: genero'        => 'prop_genero',
-        'propietario: cedula o ruc'  => 'prop_identificacion',
-        'propietario: celular'       => 'prop_celular',
-        'propietario: correo'        => 'prop_correo',
+    ];
+
+    /** Columnas de matrices viejas que el sistema ya no guarda (desde 2026-11-27): se ignoran sin aviso. */
+    private const COLUMNAS_RETIRADAS = [
+        'personeria juridica', 'es formal', 'tiene ruc', 'tiene rimpe', 'no trabajadores',
+        'propietario: cedula o ruc', 'propietario: celular', 'propietario: correo',
     ];
 
     public const OBLIGATORIAS = ['canton', 'parroquia', 'nombre', 'latitud', 'longitud'];
@@ -87,7 +86,7 @@ class ImportadorEmprendimientos
             $clave = self::COLUMNAS[$this->normalizar(str_replace('*', '', (string) $titulo))] ?? null;
             if ($clave) {
                 $mapa[$i] = $clave;
-            } elseif (trim((string) $titulo) !== '' && ! in_array($this->normalizar($titulo), ['no', 'n', 'observaciones'])) {
+            } elseif (trim((string) $titulo) !== '' && ! in_array($this->normalizar(str_replace('*', '', (string) $titulo)), ['no', 'n', 'observaciones', ...self::COLUMNAS_RETIRADAS])) {
                 $desconocidas[] = trim((string) $titulo);
             }
         }
@@ -138,7 +137,7 @@ class ImportadorEmprendimientos
             if (! $r['errores'] && isset($r['datos']['id_parroquia'])) {
                 $clave = $r['datos']['id_parroquia'] . '|' . $this->normalizar($r['datos']['nombre_emprendimiento']);
                 if (isset($vistas[$clave])) {
-                    $r['errores'][] = "Está repetido en el archivo (igual que la fila {$vistas[$clave]}).";
+                    $r['errores'][] = "Está repetido en el archivo (igual que el Nº " . ($vistas[$clave] - 1) . ").";
                 } else {
                     $vistas[$clave] = $f['fila'];
                 }
@@ -250,16 +249,6 @@ class ImportadorEmprendimientos
                 ? $d['fecha_inicio'] = "{$anio}-01-01"
                 : $avisos[] = "El año de creación «{$c['anio']}» no es válido: se deja vacío.";
         }
-        $d += $this->deLista($c, 'personeria', ['natural' => 'Natural', 'juridica' => 'Jurídica'], 'personeria_juridica', 'La personería', $avisos);
-        foreach (['es_formal', 'tiene_ruc'] as $campo) {
-            $d[$campo] = in_array($this->normalizar($c[$campo] ?? ''), ['si', 's', 'x', '1', 'true', 'verdadero']);
-        }
-        if (! $this->vacio($c['trabajadores'] ?? null)) {
-            $n = $this->numero($c['trabajadores']);
-            ($n !== null && $n >= 0 && $n <= 65000 && floor($n) == $n)
-                ? $d['num_trabajadores'] = (int) $n
-                : $avisos[] = "El número de trabajadores «{$c['trabajadores']}» no es válido: se deja vacío.";
-        }
         $d['celular'] = $this->celular($c['celular'] ?? null, 'Celular del emprendimiento', $avisos);
 
         // Propietario
@@ -272,29 +261,14 @@ class ImportadorEmprendimientos
     {
         $nombres = trim((string) ($c['prop_nombres'] ?? ''));
         $apellidos = trim((string) ($c['prop_apellidos'] ?? ''));
-        $identificacion = preg_replace('/\D/', '', (string) ($c['prop_identificacion'] ?? ''));
 
         if ($nombres === '' && $apellidos === '') {
-            if ($identificacion !== '') {
-                $avisos[] = 'Hay cédula del propietario pero no su nombre: no se registra el propietario.';
-            }
-
             return null;
         }
         if ($nombres === '' || $apellidos === '') {
             $avisos[] = 'El propietario necesita nombres y apellidos: no se registra.';
 
             return null;
-        }
-
-        // Excel suele borrar el 0 inicial de las cédulas de Bolívar (02…)
-        if (in_array(strlen($identificacion), [9, 12])) {
-            $identificacion = '0' . $identificacion;
-            $avisos[] = 'Se agregó el 0 inicial a la cédula/RUC del propietario.';
-        }
-        if ($identificacion !== '' && ! in_array(strlen($identificacion), [10, 13])) {
-            $avisos[] = "La cédula/RUC «{$c['prop_identificacion']}» no tiene 10 o 13 dígitos: no se guarda.";
-            $identificacion = '';
         }
 
         $genero = $this->normalizar($c['prop_genero'] ?? '');
@@ -304,26 +278,26 @@ class ImportadorEmprendimientos
             $avisos[] = "El género «{$c['prop_genero']}» no es válido: se deja vacío.";
         }
 
-        $correo = trim((string) ($c['prop_correo'] ?? ''));
-        if ($correo !== '' && ! filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-            $avisos[] = "El correo «{$correo}» no es válido: no se guarda.";
-            $correo = '';
-        }
-
-        $existente = $identificacion !== '' ? Propietario::where('identificacion', $identificacion)->first() : null;
+        // Sin cédula, el mismo propietario se reconoce por nombres + apellidos.
+        $clave = $this->clavePersona($nombres, $apellidos);
+        $existente = Propietario::all(['id_propietario', 'nombres', 'apellidos'])
+            ->first(fn ($p) => $this->clavePersona($p->nombres, $p->apellidos) === $clave);
         if ($existente) {
-            $avisos[] = "El propietario con cédula {$identificacion} ya existe ({$existente->nombres} {$existente->apellidos}): se usará ese registro.";
+            $avisos[] = "El propietario {$existente->nombres} {$existente->apellidos} ya existe: se usará ese registro.";
         }
 
         return [
             'id_propietario' => $existente?->id_propietario,
+            'clave'          => $clave,
             'nombres'        => mb_substr($nombres, 0, 100),
             'apellidos'      => mb_substr($apellidos, 0, 100),
             'genero'         => $genero,
-            'identificacion' => $identificacion ?: null,
-            'celular'        => $this->celular($c['prop_celular'] ?? null, 'Celular del propietario', $avisos),
-            'correo'         => $correo ?: null,
         ];
+    }
+
+    private function clavePersona(?string $nombres, ?string $apellidos): string
+    {
+        return preg_replace('/\s+/', ' ', trim($this->normalizar($nombres . ' ' . $apellidos)));
     }
 
     // ── Importación ─────────────────────────────────────────────────────────
@@ -337,10 +311,12 @@ class ImportadorEmprendimientos
     {
         $validadas = $this->validar($filas);
         $validas = array_filter($validadas, fn ($f) => ! $f['errores']);
+        // Filas que el usuario marcó como «Activo» en la vista previa: se publican de una vez.
+        $activas = array_flip(array_column(array_filter($filas, fn ($f) => ! empty($f['activo'])), 'fila'));
 
-        $creados = DB::transaction(function () use ($validas, $idUsuario) {
+        $creados = DB::transaction(function () use ($validas, $idUsuario, $activas) {
             $productos = Producto::all()->keyBy(fn ($p) => $this->normalizar($p->nombre));
-            $nuevosPropietarios = [];   // cédula → id, por si se repite en el mismo archivo
+            $nuevosPropietarios = [];   // nombres+apellidos → id, por si se repite en el mismo archivo
             $creados = [];
 
             foreach ($validas as $f) {
@@ -348,24 +324,21 @@ class ImportadorEmprendimientos
 
                 $idPropietario = null;
                 if ($p = $d['propietario']) {
-                    $idPropietario = $p['id_propietario'] ?? ($p['identificacion'] ? $nuevosPropietarios[$p['identificacion']] ?? null : null);
+                    $idPropietario = $p['id_propietario'] ?? $nuevosPropietarios[$p['clave']] ?? null;
                     if (! $idPropietario) {
-                        $idPropietario = Propietario::create(collect($p)->except('id_propietario')->all())->id_propietario;
-                        if ($p['identificacion']) {
-                            $nuevosPropietarios[$p['identificacion']] = $idPropietario;
-                        }
+                        $idPropietario = Propietario::create(collect($p)->only(['nombres', 'apellidos', 'genero'])->all())->id_propietario;
+                        $nuevosPropietarios[$p['clave']] = $idPropietario;
                     }
                 }
 
                 $emp = Emprendimiento::create([
                     ...collect($d)->only([
                         'id_parroquia', 'nombre_emprendimiento', 'descripcion', 'direccion', 'id_actividad',
-                        'forma_organizacion', 'tipo_produccion', 'canal_comercializacion', 'fecha_inicio', 'personeria_juridica', 'es_formal',
-                        'tiene_ruc', 'num_trabajadores', 'celular',
+                        'forma_organizacion', 'tipo_produccion', 'canal_comercializacion', 'fecha_inicio', 'celular',
                     ])->all(),
                     'id_propietario' => $idPropietario,
                     'id_usuario'     => $idUsuario,
-                    'estado'         => false,   // se publica tras revisarlo
+                    'estado'         => isset($activas[$f['fila']]),   // inactivo salvo que se marque «Activo»
                 ]);
 
                 $emp->ubicaciones()->create([
@@ -379,7 +352,8 @@ class ImportadorEmprendimientos
                     $emp->productos()->attach($productos[$clave]->id_producto, ['es_principal' => $i === 0]);
                 }
 
-                $creados[] = ['fila' => $f['fila'], 'id_emprendimiento' => $emp->id_emprendimiento, 'nombre' => $emp->nombre_emprendimiento];
+                $creados[] = ['fila' => $f['fila'], 'id_emprendimiento' => $emp->id_emprendimiento,
+                    'nombre' => $emp->nombre_emprendimiento, 'activo' => $emp->estado];
             }
 
             return $creados;

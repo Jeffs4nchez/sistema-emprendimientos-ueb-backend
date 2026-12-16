@@ -23,16 +23,14 @@ class Emprendimiento extends Model
     protected $fillable = [
         'id_usuario', 'id_propietario', 'id_parroquia', 'id_actividad',
         'forma_organizacion', 'tipo_produccion', 'canal_comercializacion',
-        'nombre_emprendimiento', 'descripcion', 'fecha_inicio', 'personeria_juridica',
-        'es_formal', 'tiene_ruc', 'num_trabajadores', 'celular', 'direccion', 'estado',
+        'nombre_emprendimiento', 'descripcion', 'fecha_inicio',
+        'celular', 'direccion', 'estado',
     ];
 
     protected function casts(): array
     {
         return [
             'fecha_inicio' => 'date:Y-m-d',
-            'es_formal'    => 'boolean',
-            'tiene_ruc'    => 'boolean',
             'estado'       => 'boolean',
         ];
     }

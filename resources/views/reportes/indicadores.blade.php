@@ -39,14 +39,13 @@
         }
         return $html . '</table>';
     };
-    $trab = $d['economicos']['trabajadores'];
 @endphp
 
 <div class="pie">Grupo de investigación — Universidad Estatal de Bolívar · Generado el {{ $d['generado'] }}</div>
 
 <h1>Indicadores de emprendimientos manufactureros</h1>
 <p class="sub">
-    Provincia Bolívar{{ $d['filtros']['canton'] ? ' — Cantón ' . $d['filtros']['canton'] : '' }}
+    Provincia Bolívar{{ $d['filtros']['canton'] ? ' — Cantón ' . $d['filtros']['canton'] : '' }}{{ $d['filtros']['parroquia'] ? ' — Parroquia ' . $d['filtros']['parroquia'] : '' }}
     · {{ $d['filtros']['incluir_inactivos'] ? 'Incluye emprendimientos inactivos' : 'Solo emprendimientos activos' }}
     · Generado el {{ $d['generado'] }}
 </p>
@@ -54,7 +53,6 @@
 <table class="resumen" style="margin-top: 12pt">
     <tr>
         <td><div class="tarjeta"><b>{{ $d['total'] }}</b><span>Emprendimientos</span></div></td>
-        <td><div class="tarjeta"><b>{{ $trab['total_trabajadores'] }}</b><span>Trabajadores</span></div></td>
         <td><div class="tarjeta"><b>{{ $d['sociales']['familiares']['total'] }}</b><span>Familiares</span></div></td>
         <td><div class="tarjeta"><b>{{ $d['sociales']['comunitarios']['total'] }}</b><span>Comunitarios</span></div></td>
     </tr>
@@ -83,11 +81,6 @@
 
 <h3>Emprendimientos por forma de organización</h3>
 {!! $tabla($d['economicos']['por_forma_organizacion'], 'Forma de organización') !!}
-
-<h3>Número de trabajadores</h3>
-<p>Total: <b>{{ $trab['total_trabajadores'] }}</b> trabajadores · Promedio: <b>{{ $trab['promedio'] }}</b> por emprendimiento
-    ({{ $trab['con_dato'] }} emprendimientos con dato).</p>
-{!! $tabla($trab['rangos'], 'Rango de trabajadores') !!}
 
 <h3>Tipo de producción</h3>
 {!! $tabla($d['economicos']['por_tipo_produccion'], 'Tipo de producción') !!}

@@ -9,7 +9,7 @@ class Propietario extends Model
     protected $table      = 'propietarios';
     protected $primaryKey = 'id_propietario';
 
-    protected $fillable = ['nombres', 'apellidos', 'genero', 'identificacion', 'celular', 'correo'];
+    protected $fillable = ['nombres', 'apellidos', 'genero'];
 
     public function emprendimientos()
     {

@@ -21,9 +21,8 @@ class ImportacionTest extends TestCase
     private const VALIDA = [
         'B' => 'Guaranda', 'C' => 'Salinas', 'D' => 'Quesera de prueba', 'E' => -1.404210, 'F' => -79.018330,
         'G' => 'Frente a la plaza', 'J' => 'Queso andino, Yogur', 'K' => 'C1050 · Elaboración de productos lácteos',
-        'L' => 'Comunitario', 'M' => 'Semi-industrial', 'N' => 'Tienda propia', 'O' => 2008, 'P' => 'Jurídica',
-        'Q' => 'Sí', 'R' => 'No', 'S' => 12, 'T' => '990000001',
-        'U' => 'María Elena', 'V' => 'Prueba Uno', 'W' => 'Femenino', 'X' => '200000001', 'Z' => 'maria@correo.com',
+        'L' => 'Comunitario', 'M' => 'Semi-industrial', 'N' => 'Tienda propia', 'O' => 2008, 'P' => '990000001',
+        'Q' => 'María Elena', 'R' => 'Prueba Uno', 'S' => 'Femenino',
     ];
 
     protected function setUp(): void
@@ -72,9 +71,8 @@ class ImportacionTest extends TestCase
 
         $filas = $r->json('filas');
         $this->assertCount(5, $filas);
-        $this->assertSame('aviso', $filas[0]['estado']);   // se agregó el 0 al celular y a la cédula
+        $this->assertSame('aviso', $filas[0]['estado']);   // se agregó el 0 al celular
         $this->assertSame('0990000001', $filas[0]['datos']['celular']);
-        $this->assertSame('0200000001', $filas[0]['datos']['propietario']['identificacion']);
         $this->assertSame(['Queso andino', 'Yogur'], $filas[0]['datos']['productos']);
         $this->assertStringContainsString('no pertenece al cantón', $filas[1]['errores'][0]);
         $this->assertStringContainsString('fuera de la provincia', implode(' ', $filas[2]['errores']));
@@ -115,15 +113,13 @@ class ImportacionTest extends TestCase
         $this->assertSame('Quesera de prueba', $e->nombre_emprendimiento);
         $this->assertSame('C1050', $e->actividad->codigo_ciiu);
         $this->assertSame('Comunitario', $e->forma_organizacion);
-        $this->assertSame('juridica', $e->personeria_juridica);
         $this->assertSame('2008-01-01', $e->fecha_inicio->format('Y-m-d'));
-        $this->assertTrue($e->es_formal);
-        $this->assertFalse($e->tiene_ruc);
         $this->assertSame(-1.40421, (float) $e->ubicaciones->sole()->latitud);
         $this->assertSame('Frente a la plaza', $e->ubicaciones->sole()->referencia);
         $this->assertSame(['Queso andino' => true, 'Yogur' => false],
             $e->productos->mapWithKeys(fn ($p) => [$p->nombre => (bool) $p->pivot->es_principal])->all());
         $this->assertSame('femenino', $e->propietario->genero);
+        $this->assertSame('Prueba Uno', $e->propietario->apellidos);
 
         // Subir el mismo archivo otra vez: ya no se duplica
         $otra = $this->previsualizar([self::VALIDA])->json('filas.0');
@@ -131,7 +127,7 @@ class ImportacionTest extends TestCase
         $this->assertStringContainsString('Ya existe un emprendimiento', implode(' ', $otra['errores']));
     }
 
-    public function test_reutiliza_el_propietario_por_cedula(): void
+    public function test_reutiliza_el_propietario_por_nombre(): void
     {
         $segunda = [...self::VALIDA, 'D' => 'Otra quesera', 'E' => -1.30, 'F' => -79.10];
         $filas = $this->previsualizar([self::VALIDA, $segunda])->json('filas');
@@ -142,6 +138,21 @@ class ImportacionTest extends TestCase
 
         $this->assertSame(1, Propietario::count());
         $this->assertSame(2, Emprendimiento::where('id_propietario', Propietario::first()->id_propietario)->count());
+    }
+
+    public function test_las_filas_marcadas_como_activo_se_publican(): void
+    {
+        $segunda = [...self::VALIDA, 'D' => 'Otra quesera', 'E' => -1.30, 'F' => -79.10];
+        $filas = $this->previsualizar([self::VALIDA, $segunda])->json('filas');
+
+        $r = $this->postJson('/api/admin/importacion/importar', ['filas' => [
+            ['fila' => $filas[0]['fila'], 'crudo' => $filas[0]['crudo'], 'activo' => true],
+            ['fila' => $filas[1]['fila'], 'crudo' => $filas[1]['crudo']],
+        ]])->assertCreated();
+
+        $this->assertSame([true, false], array_column($r->json('creados'), 'activo'));
+        $this->assertTrue(Emprendimiento::where('nombre_emprendimiento', 'Quesera de prueba')->sole()->estado);
+        $this->assertFalse(Emprendimiento::where('nombre_emprendimiento', 'Otra quesera')->sole()->estado);
     }
 
     public function test_sin_sesion_no_se_puede_importar(): void
