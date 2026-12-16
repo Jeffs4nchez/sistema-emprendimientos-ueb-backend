@@ -10,7 +10,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Panel → Usuarios: personas que pueden entrar al panel de administración.
  * Todos son administradores (pueden hacer todo). Reglas de seguridad:
- *  - el usuario principal (el primero que se creó) no se puede borrar ni desactivar;
+ *  - el usuario principal (el primero que se creó) no se puede editar, borrar ni desactivar
+ *    (solo él cambia su propia contraseña con «Cambiar mi contraseña»);
  *  - nadie puede desactivarse ni borrarse a sí mismo;
  *  - siempre queda al menos un usuario activo;
  *  - al desactivar o cambiar la contraseña se cierran sus sesiones abiertas.
@@ -40,6 +41,9 @@ class UsuarioController extends Controller
 
     public function update(Request $request, User $usuario)
     {
+        if ($usuario->principal) {
+            throw ValidationException::withMessages(['usuario' => ['El usuario principal no se puede editar. Su contraseña se cambia con el botón «Contraseña».']]);
+        }
         $datos = $request->validate($this->reglas($usuario), $this->mensajes());
         $activo = $datos['activo'] ?? $usuario->activo;
 
