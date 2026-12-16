@@ -5,6 +5,7 @@ use App\Http\Controllers\AnuncioController;
 use App\Http\Controllers\AnuncioImagenController;
 use App\Http\Controllers\AnuncioLikeController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\CalificacionController;
 use App\Http\Controllers\CantonController;
 use App\Http\Controllers\CategoriaProductoController;
@@ -56,8 +57,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me',      [AuthController::class, 'me']);
+    Route::put('/me/password', [AuthController::class, 'cambiarClave'])->middleware('throttle:10,1');
 
     Route::prefix('admin')->group(function () {
+        // Usuarios del panel (todos administradores)
+        Route::apiResource('usuarios', UsuarioController::class)->except(['show'])
+            ->parameters(['usuarios' => 'usuario']);
+
 
         // Catálogos
         Route::apiResource('cantones', CantonController::class)
