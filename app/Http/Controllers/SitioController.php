@@ -70,6 +70,7 @@ class SitioController extends Controller
             'integrantes'               => 'present|array|max:60',
             'integrantes.*.rol'         => 'required|string|max:80',
             'integrantes.*.nombre'      => 'required|string|max:150',
+            'integrantes.*.profesion'   => 'nullable|string|max:200',
             'integrantes.*.facultad'    => 'nullable|string|max:200',
             'integrantes.*.carrera'     => 'nullable|string|max:200',
             'integrantes.*.institucion' => 'nullable|string|max:200',
@@ -82,6 +83,7 @@ class SitioController extends Controller
         $lista = array_map(fn ($p) => [
             'rol'         => trim($p['rol']),
             'nombre'      => trim($p['nombre']),
+            'profesion'   => self::texto($p['profesion'] ?? null),
             'facultad'    => self::texto($p['facultad'] ?? null),
             'carrera'     => self::texto($p['carrera'] ?? null),
             'institucion' => self::texto($p['institucion'] ?? null),
