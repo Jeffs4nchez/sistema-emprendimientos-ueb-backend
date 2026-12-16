@@ -9,10 +9,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Panel → Usuarios: personas que pueden entrar al panel de administración.
- * Todos son administradores (pueden hacer todo). Reglas de seguridad:
- *  - el usuario principal (el primero que se creó) no se puede editar, borrar ni desactivar
- *    (solo él cambia su propia contraseña con «Cambiar mi contraseña»);
- *  - nadie puede desactivarse ni borrarse a sí mismo;
+ * Todos son administradores del resto del panel. En esta pantalla:
+ *  - cualquiera puede CREAR usuarios;
+ *  - el usuario PRINCIPAL (el primero que se creó) edita y borra a todos;
+ *  - los demás solo se editan a sí mismos y no borran a nadie;
+ *  - el principal no se puede borrar ni desactivar, y nadie puede desactivarse ni borrarse a sí mismo;
  *  - siempre queda al menos un usuario activo;
  *  - al desactivar o cambiar la contraseña se cierran sus sesiones abiertas.
  */
@@ -41,8 +42,9 @@ class UsuarioController extends Controller
 
     public function update(Request $request, User $usuario)
     {
-        if ($usuario->principal) {
-            throw ValidationException::withMessages(['usuario' => ['El usuario principal no se puede editar. Su contraseña se cambia con el botón «Contraseña».']]);
+        $yo = $request->user();
+        if (! $yo->principal && ! $usuario->is($yo)) {
+            abort(403, 'Solo el administrador principal puede editar a otros usuarios. Usted solo puede editar sus propios datos.');
         }
         $datos = $request->validate($this->reglas($usuario), $this->mensajes());
         $activo = $datos['activo'] ?? $usuario->activo;
@@ -78,6 +80,9 @@ class UsuarioController extends Controller
 
     public function destroy(Request $request, User $usuario)
     {
+        if (! $request->user()->principal) {
+            abort(403, 'Solo el administrador principal puede borrar usuarios.');
+        }
         if ($usuario->principal) {
             throw ValidationException::withMessages(['usuario' => ['El usuario principal no se puede borrar.']]);
         }
