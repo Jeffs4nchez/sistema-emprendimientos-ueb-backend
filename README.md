@@ -56,6 +56,7 @@ El seeder crea un usuario administrador inicial (ver `database/seeders/AdminSeed
 | Variable | Descripción |
 |---|---|
 | `APP_URL` | Dirección del backend |
+| `FRONTEND_URL` | Dirección del frontend; se permiten sus peticiones (CORS). Varias separadas por coma |
 | `DB_*` | Conexión a PostgreSQL |
 
 ## Endpoints principales
